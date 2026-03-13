@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { authenticateUser, issueTokens, Role } from "@/lib/auth-store";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { buildRedirect, getUserProfile, parseRole, type Role } from "@/lib/auth-utils";
 
 const INVALID_LOGIN = { error: "Invalid login credentials" };
 
@@ -13,15 +14,6 @@ function isValidMobile(value: string) {
 
 function isValidPassword(value: string) {
   return value.length >= 6;
-}
-
-function parseRole(value?: string | null): Role | undefined {
-  if (!value) return undefined;
-  const upper = value.toUpperCase();
-  if (upper === "CUSTOMER" || upper === "DRIVER" || upper === "OPERATOR") {
-    return upper as Role;
-  }
-  return undefined;
 }
 
 export async function POST(request: NextRequest) {
@@ -44,7 +36,7 @@ export async function POST(request: NextRequest) {
   const identifier = rawIdentifier.toLowerCase();
   const normalizedMobile = rawIdentifier.replace(/\D/g, "");
   const password = String(body.password ?? "");
-  const role = parseRole(body.role);
+  const role = parseRole(body.role) ?? undefined;
 
   const identifierIsEmail = isValidEmail(identifier);
   const identifierIsMobile = isValidMobile(normalizedMobile);
@@ -68,23 +60,48 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const authIdentifier = identifierIsEmail ? identifier : normalizedMobile;
-  const user = authenticateUser({ identifier: authIdentifier, password, role });
-  if (!user) {
+  const { supabase, error } = createSupabaseServerClient();
+  if (!supabase) {
+    return NextResponse.json(
+      { error: "Supabase not configured", message: error },
+      { status: 500 }
+    );
+  }
+
+  const credentials = identifierIsEmail
+    ? { email: identifier, password }
+    : { phone: `+63${normalizedMobile}`, password };
+
+  const { data, error: signInError } = await supabase.auth.signInWithPassword(
+    credentials as Parameters<typeof supabase.auth.signInWithPassword>[0]
+  );
+
+  if (signInError || !data.session || !data.user) {
     return NextResponse.json(INVALID_LOGIN, { status: 401 });
   }
 
-  const { accessToken, refreshToken } = issueTokens(user);
+  const { profile } = getUserProfile(data.user);
+
+  if (role && profile.role !== role) {
+    return NextResponse.json(
+      { error: "Invalid role for account" },
+      { status: 403 }
+    );
+  }
+
+  const redirect = buildRedirect(profile.role, profile.status, true);
 
   return NextResponse.json({
-    access_token: accessToken,
-    refresh_token: refreshToken,
-    token_type: "Bearer",
-    expires_in: 3600,
+    access_token: data.session.access_token,
+    refresh_token: data.session.refresh_token,
+    token_type: data.session.token_type ?? "Bearer",
+    expires_in: data.session.expires_in ?? 3600,
+    redirect_to: redirect.redirectTo,
+    reason: redirect.reason,
     user: {
-      id: user.id,
-      role: user.role,
-      status: user.status
+      id: profile.id,
+      role: profile.role,
+      status: profile.status
     }
   });
 }

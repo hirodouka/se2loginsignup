@@ -110,6 +110,9 @@ export default function DriverApplication() {
   const [vehicleFile, setVehicleFile] = useState<File | null>(null);
   const [selfieFile, setSelfieFile] = useState<File | null>(null);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
+  const [successMessage, setSuccessMessage] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const phoneIsValid = phoneDigits.length === 10;
   const emailIsValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/i.test(email.trim());
   const passwordIsValid = /^(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/.test(password);
@@ -140,14 +143,48 @@ export default function DriverApplication() {
     acceptedTerms;
 
   function handleVerificationSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setErrorMessage("");
+    setSuccessMessage("");
+
     if (!verificationReady) {
-      event.preventDefault();
       alert("Please upload all required files and accept the terms.");
       return;
     }
+    if (!isFormComplete) {
+      alert("Please complete all fields correctly.");
+      return;
+    }
 
-    event.preventDefault();
-    alert("Application submitted successfully.");
+    void (async () => {
+      setIsSubmitting(true);
+      try {
+        const response = await fetch("/auth/signup", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            role: "DRIVER",
+            full_name: fullName,
+            birth_date: birthDate,
+            email,
+            phone: phoneDigits,
+            password
+          })
+        });
+
+        const payload = await response.json().catch(() => null);
+        if (!response.ok) {
+          setErrorMessage(payload?.message ?? "Signup failed. Please try again.");
+          return;
+        }
+
+        setSuccessMessage("Application submitted! Please check your email to verify.");
+      } catch (error) {
+        setErrorMessage("Something went wrong. Please try again.");
+      } finally {
+        setIsSubmitting(false);
+      }
+    })();
   }
 
   return (
@@ -375,9 +412,12 @@ export default function DriverApplication() {
                 <button
                   type="submit"
                   className={`${styles.submit} ${verificationReady ? styles.submitReady : ""}`}
+                  disabled={isSubmitting}
                 >
-                  SUBMIT APPLICATION
+                  {isSubmitting ? "SUBMITTING..." : "SUBMIT APPLICATION"}
                 </button>
+                {errorMessage ? <p className={styles.formError}>{errorMessage}</p> : null}
+                {successMessage ? <p className={styles.formSuccess}>{successMessage}</p> : null}
               </form>
             )}
           </div>
@@ -386,7 +426,6 @@ export default function DriverApplication() {
     </main>
   );
 }
-
 
 
 

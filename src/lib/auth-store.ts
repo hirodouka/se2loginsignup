@@ -160,17 +160,17 @@ export function getProfile(user: UserRecord) {
 }
 
 export function buildRedirect(user: UserRecord, hasProfile: boolean) {
-  if (user.role === "DRIVER" && user.status === "PENDING_APPROVAL") {
-    return {
-      redirectTo: "WAITING_VERIFICATION",
-      reason: "DRIVER_PENDING_APPROVAL"
-    };
-  }
-
   if (!hasProfile) {
     return {
       redirectTo: "COMPLETE_PROFILE",
       reason: "PROFILE_MISSING"
+    };
+  }
+
+  if (user.role === "DRIVER" && user.status === "PENDING_APPROVAL") {
+    return {
+      redirectTo: "WAITING_VERIFICATION",
+      reason: "DRIVER_PENDING_APPROVAL"
     };
   }
 
@@ -185,13 +185,6 @@ export function buildRedirect(user: UserRecord, hasProfile: boolean) {
     return {
       redirectTo: "OPERATOR_DASHBOARD",
       reason: "OPERATOR_ACTIVE"
-    };
-  }
-
-  if (user.role === "DRIVER") {
-    return {
-      redirectTo: "DRIVER_DASHBOARD",
-      reason: "DRIVER_ACTIVE"
     };
   }
 

@@ -164,12 +164,12 @@ const roles = [
   {
     label: "Driver",
     subtitle: "Access your driver dashboard.",
-    fieldLabel: "MOBILE NUMBER"
+    fieldLabel: "EMAIL OR MOBILE NUMBER"
   },
   {
     label: "Operator",
     subtitle: "Access your operator dashboard.",
-    fieldLabel: "MOBILE NUMBER"
+    fieldLabel: "EMAIL OR MOBILE NUMBER"
   }
 ] as const;
 
@@ -177,7 +177,7 @@ export default function LoginPage() {
   const [roleIndex, setRoleIndex] = useState(0);
   const [showPassword, setShowPassword] = useState(false);
   const [keepLoggedIn, setKeepLoggedIn] = useState(false);
-  const [mobile, setMobile] = useState("");
+  const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -189,8 +189,8 @@ export default function LoginPage() {
 
   async function handleLogin() {
     setErrorMessage("");
-    if (!mobile || !password) {
-      setErrorMessage("Please enter your mobile number and password.");
+    if (!identifier || !password) {
+      setErrorMessage("Please enter your email or mobile number and password.");
       return;
     }
 
@@ -202,7 +202,7 @@ export default function LoginPage() {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            username: mobile,
+            username: identifier,
             password,
             role
           })
@@ -350,27 +350,24 @@ export default function LoginPage() {
             <div className="field-group">
               <div className="field-label-row">
                 <label className="field-label">{currentRole.fieldLabel}</label>
-                <span className="field-count">{mobile.length}/10</span>
+                <span className="field-count">{identifier.length}</span>
               </div>
               <div className="mobile-input-wrap">
-                <div className="prefix">+63</div>
                 <div className="mobile-input-box">
                   <span className="phone-icon">
                     <PhoneIcon />
                   </span>
                   <input
                     className="mobile-input"
-                    type="tel"
-                    placeholder="912 345 6789"
-                    maxLength={10}
-                    value={mobile}
-                    name="mobile_no_autofill"
+                    type="text"
+                    placeholder="email@domain.com or 9123456789"
+                    value={identifier}
+                    name="identifier_no_autofill"
                     autoComplete="off"
                     autoCorrect="off"
                     autoCapitalize="off"
                     spellCheck={false}
-                    inputMode="numeric"
-                    onChange={(event) => setMobile(event.target.value.replace(/\D/g, ""))}
+                    onChange={(event) => setIdentifier(event.target.value)}
                   />
                 </div>
               </div>
@@ -445,4 +442,3 @@ export default function LoginPage() {
     </div>
   );
 }
-

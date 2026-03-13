@@ -180,6 +180,22 @@
   background: #16423c;
 }
 
+.formError,
+.formSuccess {
+  grid-column: 1 / -1;
+  margin: 10px 0 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.formError {
+  color: #c0392b;
+}
+
+.formSuccess {
+  color: #0f766e;
+}
+
 @media (max-width: 950px) {
   .contentWrap {
     min-height: calc(100vh - 76px);

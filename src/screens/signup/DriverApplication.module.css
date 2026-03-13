@@ -356,6 +356,21 @@
   background: #16423c;
 }
 
+.formError,
+.formSuccess {
+  margin: 6px 0 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.formError {
+  color: #c0392b;
+}
+
+.formSuccess {
+  color: #0f766e;
+}
+
 @media (max-width: 950px) {
   .contentWrap {
     min-height: calc(100vh - 76px);

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { buildRedirect, getProfile, validateAccessToken } from "@/lib/auth-store";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { buildRedirect, getUserProfile } from "@/lib/auth-utils";
 
 function extractBearerToken(request: NextRequest) {
   const header = request.headers.get("authorization") ?? "";
@@ -11,29 +12,38 @@ function extractBearerToken(request: NextRequest) {
 export async function GET(request: NextRequest) {
   try {
     const token = extractBearerToken(request);
-    const user = validateAccessToken(token);
+    if (!token) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
 
-    if (!user) {
+    const { supabase, error } = createSupabaseServerClient();
+    if (!supabase) {
+      return NextResponse.json(
+        { error: "Supabase not configured", message: error },
+        { status: 500 }
+      );
+    }
+
+    const { data, error: userError } = await supabase.auth.getUser(token);
+    if (userError || !data.user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const requiredRole = request.headers.get("x-required-role");
-    if (requiredRole && user.role !== requiredRole.toUpperCase()) {
-      return NextResponse.json(
-        { error: "Access Denied" },
-        { status: 403 }
-      );
+    const { profile, hasProfile } = getUserProfile(data.user);
+
+    if (requiredRole && profile.role !== requiredRole.toUpperCase()) {
+      return NextResponse.json({ error: "Access Denied" }, { status: 403 });
     }
 
-    const profile = getProfile(user);
-    const redirect = buildRedirect(user, Boolean(profile));
+    const redirect = buildRedirect(profile.role, profile.status, hasProfile);
 
-    if (!profile) {
+    if (!hasProfile) {
       return NextResponse.json(
         {
           error: "Profile not found",
-          role: user.role,
-          status: user.status,
+          role: profile.role,
+          status: profile.status,
           redirect_to: redirect.redirectTo,
           reason: redirect.reason
         },

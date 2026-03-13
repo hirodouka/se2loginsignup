@@ -87,6 +87,9 @@ export default function CustomerApplication() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [today, setToday] = useState("");
+  const [errorMessage, setErrorMessage] = useState("");
+  const [successMessage, setSuccessMessage] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     setToday(new Date().toISOString().split("T")[0]);
@@ -104,10 +107,42 @@ export default function CustomerApplication() {
     passwordIsValid &&
     passwordsMatch;
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setErrorMessage("");
+    setSuccessMessage("");
+
     if (!isFormComplete) {
-      event.preventDefault();
       alert("Please complete all fields correctly.");
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const response = await fetch("/auth/signup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          role: "CUSTOMER",
+          full_name: fullName,
+          birth_date: birthDate,
+          email,
+          phone: phoneDigits,
+          password
+        })
+      });
+
+      const payload = await response.json().catch(() => null);
+      if (!response.ok) {
+        setErrorMessage(payload?.message ?? "Signup failed. Please try again.");
+        return;
+      }
+
+      setSuccessMessage("Account created! Please check your email to verify.");
+    } catch (error) {
+      setErrorMessage("Something went wrong. Please try again.");
+    } finally {
+      setIsSubmitting(false);
     }
   }
 
@@ -232,16 +267,18 @@ export default function CustomerApplication() {
             <button
               type="submit"
               className={`${styles.submit} ${isFormComplete ? styles.submitReady : ""}`}
+              disabled={isSubmitting}
             >
-              CREATE ACCOUNT
+              {isSubmitting ? "CREATING ACCOUNT..." : "CREATE ACCOUNT"}
             </button>
+            {errorMessage ? <p className={styles.formError}>{errorMessage}</p> : null}
+            {successMessage ? <p className={styles.formSuccess}>{successMessage}</p> : null}
           </form>
         </section>
       </div>
     </main>
   );
 }
-
 
 
 
